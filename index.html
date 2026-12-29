@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Signature électronique — PNG</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #18181b; color: #f4f4f5; padding: 24px; }
+    .box { max-width: 720px; margin: auto; background: #27272a; padding: 20px; border-radius: 10px; }
+    canvas { width: 100%; height: 220px; background: repeating-conic-gradient(#3f3f46 0% 25%, #52525b 0% 50%) 50% / 20px 20px; border-radius: 6px; cursor: crosshair; touch-action: none; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+    button, select, input { padding: 8px 12px; border-radius: 6px; border: 1px solid #52525b; background: #18181b; color: #fff; }
+    button.primary { background: #d60087; border-color: #d60087; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Créer ma signature (PNG transparent)</h2>
+    <canvas id="sig" width="900" height="260"></canvas>
+    <div class="controls">
+      <label>Couleur :
+        <select id="color">
+          <option value="#111827">Noir encre</option>
+          <option value="#1d4ed8">Bleu stylo</option>
+          <option value="#4a154b">Prune ITC</option>
+        </select>
+      </label>
+      <label>Épaisseur :
+        <input id="width" type="range" min="2" max="10" value="4" />
+      </label>
+      <button id="clear" type="button">Effacer</button>
+      <button id="download" class="primary" type="button">Télécharger PNG</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("sig");
+    const ctx = canvas.getContext("2d");
+    const colorEl = document.getElementById("color");
+    const widthEl = document.getElementById("width");
+    let drawing = false, last = null;
+
+    function pos(e) {
+      const r = canvas.getBoundingClientRect();
+      const p = e.touches ? e.touches[0] : e;
+      return {
+        x: (p.clientX - r.left) * (canvas.width / r.width),
+        y: (p.clientY - r.top) * (canvas.height / r.height)
+      };
+    }
+
+    function start(e) { drawing = true; last = pos(e); }
+    function move(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const cur = pos(e);
+      ctx.strokeStyle = colorEl.value;
+      ctx.lineWidth = Number(widthEl.value);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(cur.x, cur.y);
+      ctx.stroke();
+      last = cur;
+    }
+    function end() { drawing = false; last = null; }
+
+    canvas.addEventListener("pointerdown", start);
+    canvas.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    canvas.addEventListener("touchstart", start, { passive: false });
+    canvas.addEventListener("touchmove", move, { passive: false });
+    window.addEventListener("touchend", end);
+
+    document.getElementById("clear").onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+    document.getElementById("download").onclick = () => {
+      const a = document.createElement("a");
+      a.download = "signature-electronique.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    };
+  </script>
+</body>
+</html>
